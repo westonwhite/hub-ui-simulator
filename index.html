@@ -13,6 +13,60 @@
   <nav class="devices" id="devices" aria-label="Device"></nav>
 </header>
 
+<section class="modebar" id="modeBar" aria-label="Compare current and proposed firmware">
+  <div class="modebar-in">
+    <div class="seg" role="group" aria-label="Firmware version to show">
+      <button class="seg-btn on" data-mode="now" id="modeNow"><span class="seg-k">Now</span><small>Current</small></button>
+      <button class="seg-btn" data-mode="proposed" id="modeProp"><span class="seg-k">Proposed</span><small>After changes</small></button>
+    </div>
+    <div class="changes" id="changes"><div class="changes-h" id="changesH"></div><ul id="changesList"></ul></div>
+  </div>
+</section>
+
+<section class="actionbar" id="actionBar" aria-label="Send a request to Grok Bot">
+  <div class="actionbar-in">
+    <div class="ab-title"><span class="ab-lock" id="abLock" aria-hidden="true">🔒</span><div><b>Ask Grok Bot</b><small id="abState">Enter the code once to unlock these buttons</small></div></div>
+    <div class="ab-btns">
+      <button class="abtn" data-req="suggest" id="btnSuggest"><span class="ab-ic">✎</span><span>Suggest a Change<small>send a note about this screen</small></span></button>
+      <button class="abtn go" data-req="rollout" id="btnRollout"><span class="ab-ic">▲</span><span>Roll Out Update<small id="rollSub">proposed version</small></span></button>
+      <button class="abtn back" data-req="rollback" id="btnRollback"><span class="ab-ic">▼</span><span>Roll Back<small>to previous build</small></span></button>
+    </div>
+  </div>
+</section>
+
+<div class="gate-bg" id="lockModal" hidden>
+  <div class="modal lock" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+    <div class="lock-ic">🔒</div>
+    <h3 id="lockTitle">Enter code</h3>
+    <p class="muted small">Enter the 4-digit code once. This browser will remember it.</p>
+    <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+    <div class="pin-msg" id="pinMsg" aria-live="polite"></div>
+    <div class="keypad" id="keypad">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="cancel" class="kp-alt">Cancel</button><button data-k="0">0</button><button data-k="del" class="kp-alt">⌫</button>
+    </div>
+  </div>
+</div>
+
+<div class="gate-bg" id="reqModal" hidden>
+  <div class="modal req" role="dialog" aria-modal="true" aria-labelledby="reqTitle">
+    <h3 id="reqTitle">Suggest a Change</h3>
+    <p class="muted small" id="reqDesc"></p>
+    <textarea id="reqNote" maxlength="1200" rows="4" placeholder="What should change?"></textarea>
+    <pre class="payload" id="reqPayload"></pre>
+    <div class="req-status" id="reqStatus" aria-live="polite"></div>
+    <div class="modal-actions">
+      <button class="btn" id="reqCancel">Close</button>
+      <button class="btn" id="reqCopy">Copy request</button>
+      <a class="btn" id="reqMail" href="#">Email it</a>
+      <button class="btn primary" id="reqSend">Send to Grok Bot</button>
+    </div>
+    <p class="muted small fallback">If sending fails, use Copy request or Email it, or open a request in <a href="https://github.com/westonwhite/dash-requests/issues" target="_blank" rel="noopener">dash-requests</a>.</p>
+  </div>
+</div>
+
 <main class="layout">
   <section class="stage-wrap">
     <div class="stage" id="stage">

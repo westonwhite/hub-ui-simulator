@@ -26,9 +26,11 @@ const S = {
   th: { tab: 0, tesla: 0, news: "All", ev: "Soonest", night: false, modal: "",
         bri: 100, autodim: true, dimS: 21 * 60, dimE: 6 * 60 + 45, autooff: true, offS: 23 * 60 + 30, offE: 5 * 60,
         tiles: { "Fan Light (WiZ)": false, "Living Room": true, "Kitchen Light": false, "Dining Room": false, "Pool light": false, "Irrigation": false, "Pump": false, "Umbrellas": false } },
-  ck: { view: 0, auto: true, last: 0 },
+  ck: { view: 0, auto: true, last: 0, pausedUntil: 0 },
+  mode: "now", dadAutoUpd: true, ckNightDim: true, ckPauseTap: true, thRebootMsg: "",
 };
-try { const d = localStorage.getItem("hus.dev"); if (d) S.dev = d; } catch (e) {}
+try { const d = localStorage.getItem("hus.dev"); if (d) S.dev = d; const m = localStorage.getItem("hus.mode"); if (m === "proposed") S.mode = m; } catch (e) {}
+const PROP = () => S.mode === "proposed";
 const DEFAULTS = { bri: 100, autodim: true, dimS: 21 * 60, dimE: 6 * 60 + 45, autooff: true, offS: 23 * 60 + 30, offE: 5 * 60 };
 
 const DEVICES = [
@@ -100,7 +102,9 @@ function planeIcon(ctx, x, y, hdg, col, sz) {
   ctx.fill(); ctx.stroke(); ctx.restore();
 }
 function drawDadMap(cv, preset, radar, gray, mini) {
-  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  if (!cv) return;
+  hidpi(cv);
+  const ctx = cv.getContext("2d"), W = LW(cv), H = LH(cv);
   ctx.fillStyle = gray ? "#26303D" : (mini ? "#132842" : "#0A1420"); ctx.fillRect(0, 0, W, H);
   const zoom = [1, 1.8, 1.5, 0.8][preset] || 1;
   const off = [[0, 0], [-0.55, -0.25], [-0.6, -0.9], [-0.1, -0.1]][preset] || [0, 0];
@@ -122,8 +126,10 @@ function drawDadMap(cv, preset, radar, gray, mini) {
   }
 }
 function drawPlanes(cv) {
+  if (!cv) return;
+  hidpi(cv);
   const ctx = cv.getContext("2d");
-  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.clearRect(0, 0, LW(cv), LH(cv));
   PLANES.forEach(p => {
     ctx.strokeStyle = p.col; ctx.globalAlpha = .55; ctx.lineWidth = 2; ctx.beginPath();
     for (let k = 6; k >= 1; k--) { const a = (p.h + 180) * Math.PI / 180; const x = p.x + Math.sin(a) * k * 9, y = p.y - Math.cos(a) * k * 9; k === 6 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
@@ -134,7 +140,9 @@ function drawPlanes(cv) {
   });
 }
 function drawWxMap(cv) {
-  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  if (!cv) return;
+  hidpi(cv);
+  const ctx = cv.getContext("2d"), W = LW(cv), H = LH(cv);
   ctx.fillStyle = "#0A1420"; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "#13243A"; ctx.strokeStyle = "#3E6A96"; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(40, 20); ctx.lineTo(560, 10); ctx.lineTo(600, 60); ctx.lineTo(520, 120); ctx.lineTo(470, 150); ctx.lineTo(440, 250); ctx.lineTo(400, 350); ctx.lineTo(380, 372); ctx.lineTo(350, 330); ctx.lineTo(330, 230); ctx.lineTo(300, 170); ctx.lineTo(200, 150); ctx.lineTo(60, 140); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -146,7 +154,9 @@ function drawWxMap(cv) {
   ctx.fillStyle = "#3B8EF0"; for (let i = 0; i < 5; i++) { const x = 150 + i * 30, y = 60 + i * 28; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12, y + 4); ctx.lineTo(x + 2, y + 12); ctx.fill(); }
 }
 function drawTide(cv) {
-  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  if (!cv) return;
+  hidpi(cv);
+  const ctx = cv.getContext("2d"), W = LW(cv), H = LH(cv);
   ctx.clearRect(0, 0, W, H);
   ctx.strokeStyle = "#24344F"; ctx.beginPath(); ctx.moveTo(0, H * .55); ctx.lineTo(W, H * .55); ctx.stroke();
   ctx.beginPath();
@@ -157,7 +167,9 @@ function drawTide(cv) {
   ctx.fillStyle = "#FFD23F"; ctx.beginPath(); ctx.arc(nx, ny, 4, 0, 7); ctx.fill();
 }
 function drawChart(cv, seed, up, range) {
-  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  if (!cv) return;
+  hidpi(cv);
+  const ctx = cv.getContext("2d"), W = LW(cv), H = LH(cv);
   ctx.fillStyle = "#0A1018"; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "#1b2a40"; ctx.lineWidth = 1;
   for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, H * i / 4); ctx.lineTo(W, H * i / 4); ctx.stroke(); }
@@ -171,12 +183,31 @@ function drawChart(cv, seed, up, range) {
   ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fillStyle = up ? "rgba(61,220,106,.12)" : "rgba(255,90,90,.12)"; ctx.fill();
 }
 function drawSpark(cv, col, seed) {
-  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height; const rnd = mulberry(seed);
+  if (!cv) return;
+  hidpi(cv);
+  const ctx = cv.getContext("2d"), W = LW(cv), H = LH(cv); const rnd = mulberry(seed);
   ctx.clearRect(0, 0, W, H); ctx.beginPath(); let v = .5;
   for (let x = 0; x <= W; x += 6) { v = clamp(v + (rnd() - .5) * .3, .1, .9); x ? ctx.lineTo(x, H - v * H) : ctx.moveTo(x, H - v * H); }
   ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
 }
 
+// ---------- high-DPI canvases ----------
+let HIDPI_K = 1, hidpiScale = 1;
+function LW(cv) { return +(cv.dataset.lw || cv.width); }
+function LH(cv) { return +(cv.dataset.lh || cv.height); }
+function hidpi(cv) {
+  if (!cv) return;
+  if (!cv.dataset.lw) { cv.dataset.lw = cv.getAttribute("width") || cv.width; cv.dataset.lh = cv.getAttribute("height") || cv.height; }
+  const k = HIDPI_K;
+  const bw = Math.round(+cv.dataset.lw * k), bh = Math.round(+cv.dataset.lh * k);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+  cv.dataset.k = k;
+  cv.getContext("2d").setTransform(k, 0, 0, k, 0, 0);
+}
+function computeHiDPI() {
+  const dpr = window.devicePixelRatio || 1;
+  HIDPI_K = Math.min(4, Math.max(1, Math.round(dpr * Math.max(1, hidpiScale) * 4) / 4));
+}
 // ================= night model =================
 function nightModel() {
   const m = Math.floor(S.t);
@@ -190,6 +221,13 @@ function nightModel() {
     if (bri < 100) { opa = 255 - Math.floor(bri * 255 / 100); opa = clamp(opa, 0, 245); }
     return { offWin, dimWin, dark: offWin && !woken, woken: offWin && woken, opa: opa / 255, bri,
              dimS: d.dimS, dimE: d.dimE, offS: d.offS, offE: d.offE, autodim: d.autodim, autooff: d.autooff, manual: d.bri, dimTxt: "30% overlay" };
+  }
+  if (S.dev === "th10" && !PROP()) {
+    const d = S.th;
+    const offWin = inWin(m, 0, 4 * 60);
+    const bri = d.bri;
+    return { offWin, dimWin: false, dark: offWin && !woken, woken: offWin && woken, opa: clamp(1 - bri / 100, 0, 0.95), bri,
+             dimS: 0, dimE: 0, offS: 0, offE: 4 * 60, autodim: false, autooff: true, manual: d.bri, dimTxt: "none", legacy: true };
   }
   if (S.dev === "th10") {
     const d = S.th;
@@ -289,18 +327,20 @@ function dadSetupHTML() {
       <input type="range" min="10" max="100" value="${d.bri}" style="position:absolute;left:150px;top:24px;width:270px" data-input="dadbri">
       <div style="position:absolute;left:432px;top:20px;font-size:20px" id="dhBriLbl">${d.bri}%</div></div>
     ${card(0)}${card(1)}
-    <div style="position:absolute;left:14px;top:318px;font-size:14px" class="muted">Screen off: tap anywhere to wake.</div>
-    <div style="position:absolute;left:270px;top:318px;font-size:14px" class="t2">USB power</div>
+    ${PROP() ? "" : `<div style="position:absolute;left:14px;top:318px;font-size:14px" class="muted">Screen off: tap anywhere to wake.</div>
+    <div style="position:absolute;left:270px;top:318px;font-size:14px" class="t2">USB power</div>`}
     <button class="dbtn" style="left:8px;top:340px;width:196px;height:44px" data-act="ota">Check for Update</button>
-    <div style="position:absolute;left:214px;top:353px;font-size:14px" class="t2" id="dhOta">Firmware up to date (v1.0.10)</div>
+    <div style="position:absolute;left:214px;top:353px;font-size:14px" class="t2" id="dhOta">Firmware up to date (v${PROP() ? "1.0.11" : "1.0.10"})</div>
     <div class="card wifi2"><div style="position:absolute;left:14px;top:8px;font-size:20px">Wi-Fi Setup</div>
-      <div style="position:absolute;left:14px;top:38px;font-size:14px" class="t2">Connected: Demo-WiFi</div>
-      <div class="qr" id="qr1" style="position:absolute;left:16px;top:116px"></div><div class="qr" id="qr2" style="position:absolute;left:150px;top:116px"></div>
-      <div style="position:absolute;left:22px;top:226px;font-size:14px" class="t2">1. Join Wi-Fi</div><div style="position:absolute;left:156px;top:226px;font-size:14px" class="t2">2. Open page</div>
+      ${PROP() ? "" : `<div style="position:absolute;left:14px;top:38px;font-size:14px" class="t2">Connected: Demo-WiFi</div>`}
+      <div class="qr" id="qr1" style="position:absolute;left:16px;top:${PROP() ? 118 : 116}px"></div><div class="qr" id="qr2" style="position:absolute;left:150px;top:${PROP() ? 118 : 116}px"></div>
+      <div style="position:absolute;left:22px;top:${PROP() ? 224 : 226}px;font-size:14px" class="t2">1. Join Wi-Fi</div><div style="position:absolute;left:156px;top:${PROP() ? 224 : 226}px;font-size:14px" class="t2">2. Open page</div>
       <button class="dbtn" style="left:14px;top:254px;width:248px;height:48px;font-size:19px">Start Wi-Fi Setup</button>
       <button class="dbtn" style="left:14px;top:312px;width:150px;height:42px" data-act="restart" id="dhRestart">↻ &nbsp;Restart</button>
       <div style="position:absolute;left:172px;top:318px;font-size:13px" class="muted">Demo only</div>
-      <div style="position:absolute;left:14px;top:356px;font-size:13px" class="muted">Smitty's Hub v1.0.10</div></div>`;
+      <div style="position:absolute;left:14px;top:356px;font-size:13px" class="muted">Smitty's Hub v${PROP() ? "1.0.11" : "1.0.10"}</div>
+      ${PROP() ? `<div class="new-ring" style="position:absolute;left:10px;top:62px;width:256px;height:48px;border-radius:10px;background:#16233A;display:flex;align-items:center;padding:0 10px;gap:8px"><span style="font-size:15px;flex:1">Auto-Update Overnight<br><small class="muted" style="font-size:12px">installs at 3:00 AM</small></span><span class="newb">NEW</span><button class="sw blue ${S.dadAutoUpd ? "on" : ""}" style="width:54px;height:30px" data-act="autoupd"></button></div>` : ""}</div>
+    ${PROP() ? `<div style="position:absolute;left:8px;top:290px;display:flex;gap:8px;align-items:center"><span id="dhNightPill" style="background:#16233A;border:1px solid #24344F;border-radius:999px;padding:3px 10px;font-size:13px"></span><span class="newb">NEW</span><span style="background:#16233A;border:1px solid #24344F;border-radius:999px;padding:3px 10px;font-size:13px" class="t2">Remote Reboot: ready</span><span class="newb">NEW</span></div>` : ""}`;
 }
 function fakeQR(el, seed) {
   const rnd = mulberry(seed); let h = "";
@@ -364,20 +404,26 @@ function renderDad() {
   $("#dhChartTitle").innerHTML = `${q.s} &nbsp;<span class="t2">${q.p.toFixed(2)}</span> &nbsp;<span style="color:${q.c >= 0 ? "#3DDC6A" : "#FF5A5A"}">${q.c >= 0 ? "+" : ""}${q.c.toFixed(2)}%</span>`;
   drawChart($("#dhChart"), d.stock + 1, q.c >= 0, d.range);
   const su = $("#dhSetup");
-  const sig = JSON.stringify([d.autodim, d.autooff, d.dimS, d.dimE, d.offS, d.offE]);
+  const sig = JSON.stringify([d.autodim, d.autooff, d.dimS, d.dimE, d.offS, d.offE, S.mode, S.dadAutoUpd]);
   if (su.dataset.sig !== sig) {
     su.innerHTML = dadSetupHTML(); su.dataset.sig = sig;
     fakeQR($("#qr1"), 5); fakeQR($("#qr2"), 9);
   }
   const sl = su.querySelector("[data-input=dadbri]"); if (sl && +sl.value !== d.bri) sl.value = d.bri;
   const bl = $("#dhBriLbl"); if (bl) bl.textContent = d.bri + "%";
+  const npill = $("#dhNightPill");
+  if (npill) {
+    const nm = nightModel();
+    npill.textContent = "Night schedule: " + (nm.dark ? "screen off" : nm.woken ? "woken (60 s)" : nm.dimWin ? "dimmed 30%" : "day brightness");
+    npill.style.color = nm.dark ? "#FF5A5A" : nm.dimWin ? "#FFD23F" : "#3DDC6A";
+  }
   const md = $("#dhModal");
   md.classList.toggle("on", !!d.modal);
   if (d.modal === "events") md.innerHTML = `<div class="card" style="position:relative;width:760px;height:360px"><div style="position:absolute;left:16px;top:12px;font-size:24px">Events, Holidays &amp; Fly-Ins</div><button class="dbtn" style="left:646px;top:8px;width:102px;height:38px;font-size:19px" data-act="closeModal">Close</button>
     <div style="position:absolute;left:16px;top:58px;display:flex;gap:8px">${["Fly-Ins & Places", "Market Holidays", "Local & Messages"].map((t, i) => `<span style="padding:6px 14px;border-radius:8px;background:${i === 0 ? "#1F6FEB" : "#16233A"};font-size:15px">${t}</span>`).join("")}</div>
     ${[["KCDK", "Cedar Key Fly-In & Seafood", "$100 Hamburger · 28 nm NW of KCGC"], ["X60", "Williston Pyper Kub Cafe", "$100 Hamburger · 26 nm N of KCGC"], ["KSPG", "Albert Whitted Waterfront Cafe", "$100 Hamburger · St. Petersburg, FL"], ["KSEF", "Sebring U.S. Sport Aviation", "Annual Winter (Jan) · Sebring, FL"]].map((r, i) => `<div style="position:absolute;left:16px;top:${104 + i * 62}px;width:728px;height:56px;background:#16233A;border-radius:8px"><div style="position:absolute;left:12px;top:16px;color:#00DCFF;font-size:18px;width:70px">${r[0]}</div><div style="position:absolute;left:90px;top:6px;font-size:19px">${r[1]}</div><div style="position:absolute;left:90px;top:31px;font-size:14px" class="t2">${r[2]}</div></div>`).join("")}</div>`;
   if (d.modal === "clouds") md.innerHTML = `<div style="position:relative;width:780px;height:370px;background:#05080d;border:1px solid #24344F;border-radius:12px;overflow:hidden"><div style="position:absolute;left:16px;top:10px;font-size:24px;z-index:2">Cloud Imagery</div><div style="position:absolute;right:16px;top:12px;font-size:15px;z-index:2" class="t2">GOES-East GeoColor · Southeast US</div><canvas id="cloudCv" width="780" height="370"></canvas><button class="dbtn" style="left:520px;top:306px;width:250px;height:52px;font-size:22px;z-index:2" data-act="closeModal">Close</button></div>`;
-  if (d.modal === "clouds") { const cv = $("#cloudCv"), c = cv.getContext("2d"); c.fillStyle = "#0b1a2e"; c.fillRect(0, 0, 780, 370); drawWxMap(cv); c.fillStyle = "rgba(230,235,245,.35)"; const rnd = mulberry(11); for (let i = 0; i < 40; i++) { c.beginPath(); c.arc(rnd() * 780, rnd() * 370, 10 + rnd() * 40, 0, 7); c.fill(); } }
+  if (d.modal === "clouds") { const cv = $("#cloudCv"); hidpi(cv); const c = cv.getContext("2d"); c.fillStyle = "#0b1a2e"; c.fillRect(0, 0, 780, 370); drawWxMap(cv); c.fillStyle = "rgba(230,235,245,.35)"; const rnd = mulberry(11); for (let i = 0; i < 40; i++) { c.beginPath(); c.arc(rnd() * 780, rnd() * 370, 10 + rnd() * 40, 0, 7); c.fill(); } }
 }
 
 // ================= TARPONHUB10 =================
@@ -390,7 +436,9 @@ function thRadarCanvas(id, w, h, light) {
   return `<canvas id="${id}" width="${w}" height="${h}" data-light="${light ? 1 : 0}"></canvas>`;
 }
 function paintThRadar(cv) {
-  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, light = cv.dataset.light === "1";
+  if (!cv) return;
+  hidpi(cv);
+  const ctx = cv.getContext("2d"), W = LW(cv), H = LH(cv), light = cv.dataset.light === "1";
   ctx.fillStyle = light ? "#bfe6e3" : "#0b0f12"; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = light ? "#e9e2c9" : "#1b2328";
   ctx.beginPath(); ctx.moveTo(W * .55, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(W * .72, H); ctx.lineTo(W * .62, H * .6); ctx.lineTo(W * .5, H * .3); ctx.closePath(); ctx.fill();
@@ -515,21 +563,24 @@ function renderTh() {
       <div style="background:#221E28;border-radius:8px;padding:8px 12px;margin-top:8px">Demo-WiFi <span style="float:right" class="t3">Forget</span></div>
       <div class="t3" style="position:absolute;left:16px;bottom:80px;width:450px">The hub keeps up to six networks and joins the strongest one in range. Tap one to forget it.</div>
       <button class="btn" style="position:absolute;left:16px;bottom:16px;width:220px;height:50px;font-size:18px">Refresh</button><button class="btn" style="position:absolute;right:16px;bottom:16px;width:220px;height:50px;font-size:18px">Add network</button></div>
-    <div class="card" style="left:516px;top:10px;right:12px;height:200px;padding:16px"><div style="font-size:26px">Updates <span style="float:right;font-size:14px;background:#221E28;border-radius:12px;padding:4px 12px;color:#C4B8A8">v0.5.34-p19</span></div>
+    <div class="card" style="left:516px;top:10px;right:12px;height:200px;padding:16px"><div style="font-size:26px">Updates <span style="float:right;font-size:14px;background:#221E28;border-radius:12px;padding:4px 12px;color:#C4B8A8">v${PROP() ? "0.5.34-p19+" : "0.5.34-p15"}</span>${PROP() ? ` <span class="newb" style="float:right;margin:6px 8px 0 0">NEW</span>` : ""}</div>
       <div class="t2" style="margin-top:10px;line-height:26px">Channel &nbsp; stable<br>Auto-update &nbsp; on<br>Last &nbsp; <span style="color:#FFC940">Demo status only</span></div></div>
-    <div class="card" style="left:516px;top:222px;right:12px;bottom:12px;padding:16px"><div style="font-size:26px">Device <button class="btn" style="font-size:18px;padding:6px 14px;margin-left:6px" data-act="nightOpen">Night</button> <span style="float:right;display:flex;gap:6px"><button class="btn" style="padding:6px 12px">P1S</button><button class="btn" style="padding:6px 12px">Cams</button><button class="btn" style="padding:6px 12px">Live</button><button class="btn" style="padding:6px 12px">Touch</button></span></div>
+    <div class="card" style="left:516px;top:222px;right:12px;bottom:12px;padding:16px"><div style="font-size:26px">Device ${PROP() ? `<button class="btn new-ring" style="font-size:18px;padding:6px 14px;margin-left:6px" data-act="nightOpen">Night</button> <span class="newb">NEW</span>` : ""} <span style="float:right;display:flex;gap:6px"><button class="btn" style="padding:6px 12px">P1S</button><button class="btn" style="padding:6px 12px">Cams</button><button class="btn" style="padding:6px 12px">Live</button><button class="btn" style="padding:6px 12px">Touch</button></span></div>
       <div class="t2" style="margin-top:8px;font-size:14px">Display 60 fps · loop 16 ms<br>PSRAM OK · up 3d 04h · clock from NTP</div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><span>☀ ${d.bri}%</span><input type="range" min="5" max="100" value="${d.bri}" data-input="thbri" style="flex:1;accent-color:#F0A05A"></div>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1;height:36px"></button><button class="btn" style="flex:1;height:36px"></button><button class="btn" style="flex:1;height:36px"></button></div>
       <div class="t2" style="margin-top:10px">⚡ Battery 96% · plugged in</div>
-      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1;height:44px">Screen off</button><button class="btn" style="flex:1;height:44px">Power Off</button><button class="btn" style="flex:1;height:44px">Hold restart</button></div></div>`;
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1;height:44px">Screen off</button><button class="btn" style="flex:1;height:44px">Power Off</button><button class="btn" style="flex:1;height:44px">Hold restart</button>${PROP() ? `<button class="btn new-ring" style="flex:1.3;height:44px" data-act="threboot">Remote Reboot <span class="newb">NEW</span></button>` : ""}</div>
+      ${PROP() ? `<div class="t3" style="margin-top:6px;font-size:13px" id="thRebootMsg">${S.thRebootMsg || "Remote Reboot answers over the network (/api/reboot) · proposed"}</div>` : ""}</div>`;
   $$("#thHome canvas[data-light], #thWeather canvas[data-light], #thAv").forEach(paintThRadar);
   if ($("#thSolar")) drawSpark($("#thSolar"), "#FFC940", 8);
   renderNightPanel();
 }
 function drawHours(cv) {
   if (!cv) return;
-  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  hidpi(cv);
+  if (!cv) return;
+  const ctx = cv.getContext("2d"), W = LW(cv), H = LH(cv);
   ctx.clearRect(0, 0, W, H);
   const temps = [75, 77, 78, 77, 75, 69];
   ctx.strokeStyle = "#F0A05A"; ctx.lineWidth = 2; ctx.beginPath();
@@ -554,6 +605,8 @@ function renderNightPanel() {
 
 // ================= BATHROOM MINI (TarponWeatherClock) =================
 const CK_VIEWS = ["MAIN", "WIDE", "KCLW", "STOCKS"];
+const ckViews = () => PROP() ? CK_VIEWS.concat(["NIGHT"]) : CK_VIEWS;
+const ckN = () => ckViews().length;
 function ckHTML() {
   return `<div class="scr ck" id="scr">
     <div id="ckClock"></div><div class="sec" id="ckSec"></div>
@@ -561,7 +614,9 @@ function ckHTML() {
   </div>`;
 }
 function drawCkRadar(cv, wide) {
-  const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  if (!cv) return;
+  hidpi(cv);
+  const ctx = cv.getContext("2d"), W = LW(cv), H = LH(cv);
   ctx.fillStyle = "#010821"; ctx.fillStyle = "#0841"; ctx.fillStyle = "#080812"; ctx.fillRect(0, 0, W, H);
   ctx.save();
   if (wide) { ctx.translate(-W * .55, -H * .95); ctx.scale(1.9, 1.9); }
@@ -597,6 +652,15 @@ function renderCk() {
       <div style="position:absolute;left:12px;top:26px;font-size:17px;font-weight:700;color:#00FF00">VFR</div>
       <div style="position:absolute;left:4px;top:60px;font-size:9px;line-height:14px">Vis &nbsp;10.0 SM<br>Ceil unlimited/CLR<br>Wind 050 @ 7 kt<br>Temp 72 F · Dew 63 F<br>Alt &nbsp;30.14 inHg</div>
       <div style="position:absolute;left:4px;bottom:4px;font-size:8px;color:#ABB0AA">BOOT: next view</div></div>`;
+  } else if (c.view === 4) {
+    const m = Math.floor(S.t);
+    const night = S.ckNightDim && inWin(m, 23 * 60, 6 * 60 + 30);
+    b.innerHTML = `<div style="position:absolute;top:81px;left:0;width:172px;height:239px;border:1px solid #F5B400"><div style="position:absolute;left:4px;top:4px;font-size:8px;color:#F5B400">NIGHT DIM · PROPOSED</div>
+      <div style="position:absolute;left:4px;top:22px;font-size:15px;font-weight:700;color:${night ? "#7D8CFF" : "#FFE000"}">${S.ckNightDim ? (night ? "NIGHT" : "DAY") : "OFF"}</div>
+      <div style="position:absolute;left:4px;top:48px;font-size:9px;line-height:14px">Brightness<br><span style="font-size:20px;color:#FFE000">${night ? 15 : 50}%</span></div>
+      <div style="position:absolute;left:4px;top:96px;width:164px;height:8px;background:#222"><div style="width:${night ? 15 : 50}%;height:8px;background:#F5B400"></div></div>
+      <div style="position:absolute;left:4px;top:112px;font-size:8px;line-height:12px;color:#ABB0AA">Dim 11:00 PM - 6:30 AM<br>Day 50% · Night 15%<br>Tap: ${S.ckPauseTap ? "pause 30 s" : "next view"}<br>${S.ck.pausedUntil > performance.now() ? "PAUSED" : "cycling"}</div>
+      <div style="position:absolute;left:4px;bottom:4px;font-size:8px;color:#ABB0AA">BOOT: next view</div></div>`;
   } else {
     const q = [["SPX", "6,043", "+0.22%", 1], ["TSLA", "$431.22", "-1.48%", 0], ["BTC", "$97,412", "+1.05%", 1]];
     b.innerHTML = `<div style="position:absolute;top:81px;left:0;width:172px;height:239px;border:1px solid #3DACE0"><div style="position:absolute;left:4px;top:4px;font-size:8px;color:#ABB0AA">STOCKS &nbsp;SPX TSLA BTC</div>
@@ -608,25 +672,34 @@ function renderCk() {
 
 // ================= TONY =================
 function tonyHTML() {
-  return `<div class="scr tony" id="scr"><div style="font-size:60px">🛩️</div><div class="big">Tony's 7" Hub</div><div class="sub2">Template · coming soon</div>
-    <div class="slots"><div>Main</div><div>Tracker</div><div>Weather</div><div>Settings</div></div>
-    <div class="sub2" style="font-size:14px;margin-top:10px">Starts from the SmittyStarts from the Smitty's Hub layout (800×480). Pick a preset below to preview it.#39;s Hub layout (800×480). Use the side panel to try its night settings.</div>
-    <div class="overlay-dim" id="dimOv"></div><div class="wake-toast" id="wakeToast"></div><div class="overlay-off" id="offOv"><span>Screen off · tap to wake</span></div></div>`;
+  if (!PROP()) return `<div class="scr tony" id="scr"><div style="font-size:60px">📦</div><div class="big">Tony's 7" Hub</div><div class="sub2">Not built yet</div>
+    <div class="slots"><div>—</div><div>—</div><div>—</div><div>—</div></div>
+    <div class="sub2" style="font-size:14px;margin-top:10px">Switch to <b style="color:#ffd45c">Proposed</b> to preview Tony's customized 7-inch layout.</div>
+    <div class="overlay-dim" id="dimOv" style="display:none"></div><div class="wake-toast" id="wakeToast"></div><div class="overlay-off" id="offOv"><span>Screen off · tap to wake</span></div></div>`;
+  return dadHTML().split("Smitty's Hub").join("Tony's Hub");
 }
 
 // ================= shell / controls =================
 const scaler = $("#scaler");
+function versionLabel(dev) {
+  const p = PROP();
+  if (dev.id === "th10") return p ? "PROPOSED · v0.5.34-p19+" : "NOW · v0.5.34-p15";
+  if (dev.id === "smitty") return p ? "PROPOSED · v1.0.11" : "NOW · v1.0.10";
+  if (dev.id === "tony") return p ? "PROPOSED · Tony preview (v1.0.11 base)" : "NOW · not built yet";
+  return p ? "PROPOSED · + Night Dim view" : "NOW · current carousel";
+}
+function badgeHTML(dev) { return `<div class="mode-badge ${PROP() ? "proposed" : "now"}" id="modeBadge">${versionLabel(dev)}</div>`; }
 function frameHTML(dev) {
-  if (dev.mini) return `<div class="mini-frame"><div class="glass" style="width:172px;height:320px">${ckHTML()}</div><div class="boot" title="BOOT button: next view" data-act="cknext"></div><div class="rst"></div><div class="usb"></div><div class="lbl">BOOT</div></div>`;
+  if (dev.mini) return `<div class="mini-frame"><div class="glass" style="width:172px;height:320px">${ckHTML()}</div>${badgeHTML(dev)}<div class="boot" title="BOOT button: next view" data-act="cknext"></div><div class="rst"></div><div class="usb"></div><div class="lbl">BOOT</div></div>`;
   const inner = dev.id === "th10" ? thHTML() : dev.id === "tony" ? tonyHTML() : dadHTML();
-  return `<div class="frame"><div class="cam"></div><div class="glass" style="width:${dev.w}px;height:${dev.h}px">${inner}</div></div>`;
+  return `<div class="frame"><div class="cam"></div><div class="glass" style="width:${dev.w}px;height:${dev.h}px">${inner}</div>${badgeHTML(dev)}</div>`;
 }
 function currentDev() { return DEVICES.find(x => x.id === S.dev) || DEVICES[0]; }
 function mount() {
   const dev = currentDev();
   S.dev = dev.id;
   scaler.innerHTML = frameHTML(dev);
-  const fw = dev.mini ? 172 + 44 : dev.w + 36, fh = dev.mini ? 320 + 96 : dev.h + 36;
+  const fw = dev.mini ? 172 + 48 : dev.w + 44, fh = dev.mini ? 320 + 104 + 14 : dev.h + 48 + 40;
   scaler.style.width = fw + "px"; scaler.style.height = fh + "px";
   scaler.dataset.w = fw; scaler.dataset.h = fh;
   if (dev.id === "tony") { S.dad.tab = S.dad.tab; }
@@ -644,12 +717,30 @@ function fit() {
   if (dev.mini) s = Math.min(1.6, Math.max(s, Math.min(1.6, avail / fw)));
   scaler.style.transform = `scale(${s})`;
   $("#fit").style.width = fw * s + "px"; $("#fit").style.height = fh * s + "px";
+  hidpiScale = s;
+  const prevK = HIDPI_K;
+  computeHiDPI();
+  if (Math.abs(prevK - HIDPI_K) > 0.01) redrawCanvases();
+}
+function redrawCanvases() {
+  const dev = currentDev();
+  if (dev.id === "th10") renderTh();
+  else if (dev.id === "bath") renderCk();
+  else if (dev.id === "tony") { if (PROP()) renderDad(); }
+  else renderDad();
 }
 window.addEventListener("resize", fit);
+(() => { let mq; const watch = () => { try { mq = matchMedia("(resolution: " + (window.devicePixelRatio || 1) + "dppx)"); mq.addEventListener("change", () => { fit(); watch(); }, { once: true }); } catch (e) {} }; watch(); })();
 
 function renderAll() {
   const dev = currentDev();
-  if (dev.id === "th10") renderTh(); else if (dev.id === "bath") renderCk(); else if (dev.id === "tony") { /* static */ } else renderDad();
+  if (S.ck.view >= ckN()) S.ck.view = 0;
+  if (dev.id === "th10") { if (!PROP()) S.th.night = false; renderTh(); }
+  else if (dev.id === "bath") renderCk();
+  else if (dev.id === "tony") { if (PROP()) renderDad(); }
+  else renderDad();
+  $$(".seg-btn").forEach(b => b.classList.toggle("on", b.dataset.mode === S.mode));
+  document.body.classList.toggle("mode-proposed", PROP());
   updateClocks();
   applyNight();
   renderPanel();
@@ -677,6 +768,9 @@ function applyNight() {
   off.classList.toggle("show", nm.dark);
   if (nm.woken) { const left = Math.max(0, Math.ceil((S.wakeUntil - performance.now()) / 1000)); toast.style.display = "block"; toast.textContent = `Awake · screen off again in ${left}s`; }
   else toast.style.display = "none";
+  const lvl = nm.dark ? 0 : Math.max(0.08, 1 - (nm.opa || 0));
+  document.documentElement.style.setProperty("--glow", "rgba(80,150,255," + (0.22 * lvl).toFixed(3) + ")");
+  document.documentElement.style.setProperty("--refl", (0.25 + 0.75 * lvl).toFixed(3));
 }
 function tapScreen() {
   const nm = nightModel();
@@ -715,7 +809,8 @@ function renderPanel() {
   }
   renderSettings(dev);
   renderAbout(dev);
-  const caps = { smitty: "Smitty's Hub · Dad's 7-inch · firmware v1.0.10 · tap tabs, buttons and cards on the screen", th10: "TarponHub10 · 10-inch · firmware 0.5.34-p19 · System › Night opens the Night display panel", bath: "Bathroom mini · TarponWeatherClock · Waveshare ESP32-C6-LCD-1.47 (172×320) · tap the screen or BOOT to change views", tony: "Tony's 7-inch hub · placeholder slot, ready to customize" };
+  const P = PROP();
+  const caps = { smitty: "Smitty's Hub · Dad's 7-inch · " + (P ? "proposed v1.0.11" : "now v1.0.10") + " · tap tabs, buttons and cards on the screen", th10: "TarponHub10 · 10-inch · " + (P ? "proposed 0.5.34-p19+ · System › Night opens the Night display panel" : "now 0.5.34-p15 · no Night panel, fixed screen off 12:00 AM–4:00 AM"), bath: "Bathroom mini · TarponWeatherClock · Waveshare ESP32-C6-LCD-1.47 (172×320) · " + (P ? "proposed: adds a 5th Night Dim view" : "now: 4 views") + " · tap the screen or BOOT to change views", tony: P ? "Tony's 7-inch hub · proposed preview based on Smitty's Hub v1.0.11" : "Tony's 7-inch hub · not built yet · switch to Proposed for a preview" };
   $("#caption").textContent = caps[dev.id];
 }
 function winCtl(prefix, label, a, b) {
@@ -725,9 +820,24 @@ function renderSettings(dev) {
   const body = $("#settingsBody");
   if (dev.id === "bath") {
     $("#settingsTitle").textContent = "Carousel";
-    body.innerHTML = `<div class="set-row"><div class="lbl">Auto-cycle views<small>MAIN → WIDE → KCLW → STOCKS, about 4 s each</small></div><button class="sw blue ${S.ck.auto ? "on" : ""}" data-act="ckauto"></button></div>
-      <div class="set-row"><div class="lbl">View</div><div class="ckviews">${CK_VIEWS.map((v, i) => `<button class="chip" data-act="ckview" data-v="${i}" style="${S.ck.view === i ? "border-color:#4aa3ff;background:#1d4f8f" : ""}">${v}</button>`).join("")}</div></div>
-      <div class="set-row"><div class="lbl">Step</div><div class="row"><button class="btn" data-act="ckprev">‹ Prev</button><button class="btn" data-act="cknext">Next ›</button></div></div>`;
+    const V = ckViews();
+    body.innerHTML = `<div class="set-row"><div class="lbl">Auto-cycle views<small>MAIN → WIDE → KCLW → STOCKS${PROP() ? " → NIGHT" : ""}, about 4 s each</small></div><button class="sw blue ${S.ck.auto ? "on" : ""}" data-act="ckauto"></button></div>
+      <div class="set-row"><div class="lbl">View</div><div class="ckviews">${V.map((v, i) => `<button class="chip" data-act="ckview" data-v="${i}" style="${S.ck.view === i ? "border-color:#4aa3ff;background:#1d4f8f" : ""}">${v}</button>`).join("")}</div></div>
+      <div class="set-row"><div class="lbl">Step</div><div class="row"><button class="btn" data-act="ckprev">‹ Prev</button><button class="btn" data-act="cknext">Next ›</button></div></div>` +
+      (PROP() ? `<div class="set-row"><div class="lbl">Night Dim Mode <span class="newb">NEW</span><small>proposed: 50% by day, 15% from 11:00 PM to 6:30 AM</small></div><button class="sw ${S.ckNightDim ? "on" : ""}" data-act="cknightdim"></button></div>
+      <div class="set-row"><div class="lbl">Pause on tap <span class="newb">NEW</span><small>proposed: a tap holds the current view for 30 s instead of advancing</small></div><button class="sw ${S.ckPauseTap ? "on" : ""}" data-act="ckpausetap"></button></div>` : `<div class="set-row"><div class="lbl">Now<small>4 views, a tap or BOOT advances to the next view. No night dimming.</small></div></div>`);
+    return;
+  }
+  if (dev.id === "th10" && !PROP()) {
+    $("#settingsTitle").textContent = "Device settings (v0.5.34-p15, running now)";
+    body.innerHTML = `<div class="set-row"><div class="lbl">Brightness<small>5–100%, manual only</small></div><div class="row"><input type="range" min="5" max="100" value="${S.th.bri}" data-input="thbri"><b>${S.th.bri}%</b></div></div>
+      <div class="set-row"><div class="lbl">Night screen off<small>fixed 12:00 AM – 4:00 AM, tap wakes 60 s. Not adjustable on p15.</small></div></div>
+      <div class="set-row"><div class="lbl">Night display panel<small>Not in p15. Switch to <b>Proposed</b> to see it.</small></div></div>`;
+    return;
+  }
+  if (dev.id === "tony" && !PROP()) {
+    $("#settingsTitle").textContent = "Tony's hub";
+    body.innerHTML = `<div class="set-row"><div class="lbl">Not built yet<small>Switch to <b>Proposed</b> to preview the planned layout and settings.</small></div></div>`;
     return;
   }
   const d = dev.id === "th10" ? S.th : S.dad;
@@ -738,14 +848,16 @@ function renderSettings(dev) {
     ${winCtl(p + "dim", "Dim", d.dimS, d.dimE)}
     <div class="set-row"><div class="lbl">Auto Screen Off at Night<small>tap wakes for 60 s</small></div><button class="sw ${p === "dad" ? "blue" : ""} ${d.autooff ? "on" : ""}" data-p="${p}" data-toggle="autooff"></button></div>
     ${winCtl(p + "off", "Off", d.offS, d.offE)}
+    ${p === "dad" && PROP() ? `<div class="set-row"><div class="lbl">Auto-Update Overnight (3:00 AM) <span class="newb">NEW</span><small>updates install by themselves overnight</small></div><button class="sw blue ${S.dadAutoUpd ? "on" : ""}" data-act="autoupd"></button></div>` : ""}
     ${p === "th" ? `<div class="set-row"><div class="lbl">Night display panel</div><button class="btn" data-act="nightOpen">Open on screen</button></div>` : `<div class="set-row"><div class="lbl">Setup tab</div><button class="btn" data-act="tab" data-v="5">Open on screen</button></div>`}`;
 }
 function renderAbout(dev) {
+  const P = PROP();
   const a = {
-    smitty: "<b>Dad's 7-inch Smitty's Hub</b> (DadHub7 v1.0.10), 800×480. Tabs: Main, Tracker, Wx, News, Stocks, Setup. Night: Auto Dim 9:00 PM–6:45 AM (30% overlay, since this backlight is on/off only) and Auto Screen Off 11:30 PM–5:00 AM; a tap wakes it for 60 s.",
-    th10: "<b>TarponHub10</b> (10.1-inch, firmware 0.5.34-p19). Tabs: Home, Tesla, Weather, Aviation, Stocks, News, Events, TV, Cams, Chat, Energy, Rules, System. System › Night opens Night display: Brightness 5–100%, Auto Dim at Night (5%, 9:00 PM–6:45 AM), Auto Screen Off at Night (11:30 PM–5:00 AM, tap wakes 60 s).",
-    bath: "<b>Bathroom mini display</b>: the tiny carousel display is the TarponWeatherClock on a <b>Waveshare ESP32-C6-LCD-1.47, 172×320 portrait</b> color TFT (not an OLED). It rotates MAIN (clock, weather, Tarpon radar), WIDE (FL–NC radar), KCLW (Clearwater Airpark METAR) and STOCKS (SPX, TSLA, BTC) about every 4 s; BOOT or a tap steps to the next view.",
-    tony: "<b>Tony's 7-inch hub</b>: placeholder slot. It previews the Smitty's Hub night behavior so the template can be customized once Tony's unit is built.",
+    smitty: "<b>Dad's 7-inch Smitty's Hub</b> (DadHub7 " + (P ? "proposed v1.0.11" : "v1.0.10") + "), 800×480. Tabs: Main, Tracker, Wx, News, Stocks, Setup. Night: Auto Dim 9:00 PM–6:45 AM (30% overlay, since this backlight is on/off only) and Auto Screen Off 11:30 PM–5:00 AM; a tap wakes it for 60 s.",
+    th10: P ? "<b>TarponHub10</b> (10.1-inch, proposed firmware 0.5.34-p19+). Tabs: Home, Tesla, Weather, Aviation, Stocks, News, Events, TV, Cams, Chat, Energy, Rules, System. System › Night opens Night display: Brightness 5–100%, Auto Dim at Night (5%, 9:00 PM–6:45 AM), Auto Screen Off at Night (11:30 PM–5:00 AM, tap wakes 60 s). System also gets a Remote Reboot button (/api/reboot)." : "<b>TarponHub10</b> (10.1-inch, running firmware 0.5.34-p15 now). Tabs: Home, Tesla, Weather, Aviation, Stocks, News, Events, TV, Cams, Chat, Energy, Rules, System. No Night display panel and no Remote Reboot. The screen turns off on a fixed 12:00 AM–4:00 AM schedule; a tap wakes it for 60 s.",
+    bath: (P ? "<b>Proposed:</b> adds a 5th NIGHT view with a Night Dim Mode indicator (50% by day, 15% from 11:00 PM to 6:30 AM) and optional pause-on-tap. " : "") + "<b>Bathroom mini display</b>: the tiny carousel display is the TarponWeatherClock on a <b>Waveshare ESP32-C6-LCD-1.47, 172×320 portrait</b> color TFT (not an OLED). It rotates MAIN (clock, weather, Tarpon radar), WIDE (FL–NC radar), KCLW (Clearwater Airpark METAR) and STOCKS (SPX, TSLA, BTC) about every 4 s; BOOT or a tap steps to the next view.",
+    tony: P ? "<b>Tony's 7-inch hub</b>: proposed preview of Tony's customized layout, based on Smitty's Hub v1.0.11 with Auto-Update Overnight and the night settings." : "<b>Tony's 7-inch hub</b>: not built yet. Switch to Proposed to see the planned layout.",
   };
   $("#aboutBody").innerHTML = a[dev.id];
 }
@@ -766,7 +878,7 @@ document.body.addEventListener("click", e => {
   const scr = e.target.closest("#scr");
   if (scr && $("#offOv") && $("#offOv").classList.contains("show")) { tapScreen(); return; }
   if (scr) { const nm = nightModel(); if (nm && nm.offWin && S.wakeUntil > performance.now()) S.wakeUntil = performance.now() + 60000; }
-  if (!el) { if (scr && S.dev === "bath") { S.ck.view = (S.ck.view + 1) % 4; S.ck.last = performance.now(); renderCk(); renderPanel(); } return; }
+  if (!el) { if (scr && S.dev === "bath") { if (PROP() && S.ckPauseTap) { S.ck.pausedUntil = performance.now() + 30000; } else { S.ck.view = (S.ck.view + 1) % ckN(); } S.ck.last = performance.now(); renderCk(); renderPanel(); } return; }
   const a = el.dataset.act, v = el.dataset.v;
   const d = S.dad, t = S.th;
   switch (a) {
@@ -800,10 +912,14 @@ document.body.addEventListener("click", e => {
     case "thautodim": t.autodim = !t.autodim; break;
     case "thautooff": t.autooff = !t.autooff; break;
     case "thadj": adjust(t, Math.floor(+v / 2), (+v % 2) ? 1 : -1); break;
+    case "autoupd": S.dadAutoUpd = !S.dadAutoUpd; break;
+    case "cknightdim": S.ckNightDim = !S.ckNightDim; break;
+    case "ckpausetap": S.ckPauseTap = !S.ckPauseTap; break;
+    case "threboot": S.thRebootMsg = "Remote reboot requested (demo only, nothing is sent)"; break;
     case "ckauto": S.ck.auto = !S.ck.auto; S.ck.last = performance.now(); break;
     case "ckview": S.ck.view = +v; S.ck.last = performance.now(); break;
-    case "cknext": S.ck.view = (S.ck.view + 1) % 4; S.ck.last = performance.now(); break;
-    case "ckprev": S.ck.view = (S.ck.view + 3) % 4; S.ck.last = performance.now(); break;
+    case "cknext": S.ck.view = (S.ck.view + 1) % ckN(); S.ck.last = performance.now(); break;
+    case "ckprev": S.ck.view = (S.ck.view + ckN() - 1) % ckN(); S.ck.last = performance.now(); break;
   }
   if (a === "ota") { const o = $("#dhOta"); if (o) o.textContent = "Checking... up to date (v1.0.10)"; return; }
   renderAll();
@@ -827,9 +943,178 @@ $("#resetSettings").addEventListener("click", () => {
 setInterval(() => {
   S.sec = (S.sec + 1) % 60;
   if (S.run && S.sec === 0) { S.t = (S.t + 1) % 1440; updateClocks(); if (S.dev === "th10") renderNightPanel(); }
-  if (S.dev === "bath") { $("#ckSec").style.width = Math.max(1, Math.round(S.sec / 60 * 164)) + "px"; if (S.ck.auto && performance.now() - S.ck.last > 4000) { S.ck.view = (S.ck.view + 1) % 4; S.ck.last = performance.now(); renderCk(); renderPanel(); } }
+  if (S.dev === "bath") { $("#ckSec").style.width = Math.max(1, Math.round(S.sec / 60 * 164)) + "px"; if (S.ck.auto && !(PROP() && S.ck.pausedUntil > performance.now()) && performance.now() - S.ck.last > 4000) { S.ck.view = (S.ck.view + 1) % ckN(); S.ck.last = performance.now(); renderCk(); renderPanel(); } }
   applyNight(); if (nightModel()) { /* keep wake countdown fresh */ const w = $("#wakeInfo"); }
 }, 1000);
+
+// ---------- Now / Proposed ----------
+const CHANGES = {
+  smitty: {
+    now: ["v1.0.10 as Dad has it today", "Setup: manual Check for Update button only", "Auto Dim 9:00 PM–6:45 AM (30% overlay), screen off 11:30 PM–5:00 AM"],
+    prop: ["v1.0.11 (proposed)", "Adds Auto-Update Overnight (3:00 AM) toggle in Setup, so updates install without anyone tapping Update", "Adds Remote Reboot: ready indicator", "Adds Night Schedule status pill on Setup"],
+  },
+  th10: {
+    now: ["v0.5.34-p15, what the 10-inch runs now", "System tab: no Night button or Night display panel", "No Remote Reboot button", "Fixed screen off 12:00 AM–4:00 AM, no night auto-dim settings"],
+    prop: ["v0.5.34-p19+ (proposed)", "System › Night: Brightness 5–100%, Auto Dim at Night (5%, 9:00 PM–6:45 AM), Auto Screen Off at Night (11:30 PM–5:00 AM)", "Adds Remote Reboot (/api/reboot) button in System", "NEW badges mark the added controls"],
+  },
+  bath: {
+    now: ["Current 4-view carousel: MAIN, WIDE, KCLW, STOCKS", "Tap or BOOT advances to the next view", "Backlight about 50%, no night dimming"],
+    prop: ["Adds a 5th NIGHT view: Night Dim Mode indicator and brightness preset preview", "Proposed dim: 15% from 11:00 PM to 6:30 AM, 50% by day", "Optional pause-on-tap: a tap holds the view 30 s"],
+  },
+  tony: {
+    now: ["Not built yet"],
+    prop: ["Preview of Tony's 7-inch layout, based on Smitty's Hub v1.0.11", "Includes Auto-Update Overnight and the night settings"],
+  },
+};
+function renderChanges() {
+  const c = CHANGES[S.dev] || CHANGES.smitty;
+  const p = PROP();
+  $("#changes").classList.toggle("prop", p);
+  const dev = currentDev();
+  $("#changesH").textContent = p ? "What changes in Proposed · " + dev.name : "Now (current) · " + dev.name + " — switch to Proposed to see planned changes";
+  $("#changesList").innerHTML = (p ? c.prop : c.now).map(x => "<li>" + x + "</li>").join("");
+}
+function setMode(m) {
+  if (m !== "now" && m !== "proposed") return;
+  S.mode = m; S.wakeUntil = 0; S.thRebootMsg = "";
+  try { localStorage.setItem("hus.mode", m); } catch (e) {}
+  if (S.dev === "smitty" || S.dev === "tony") S.dad.tab = 5;
+  if (S.dev === "th10") { S.th.tab = 12; S.th.night = PROP(); }
+  if (S.dev === "bath" && PROP()) { S.ck.view = 4; S.ck.auto = true; S.ck.last = performance.now(); }
+  mount();
+  renderChanges();
+}
+$("#modeBar").addEventListener("click", e => { const b = e.target.closest(".seg-btn"); if (b) setMode(b.dataset.mode); });
+const _renderPanel = renderPanel;
+renderPanel = function () { _renderPanel(); renderChanges(); };
+
+
+// ---------- unlock code + requests to Grok Bot ----------
+const UNLOCK_HASH = "2f8ef9d7bbd2a6126f69e4a3728b19ae77f3d14327e33dd7b003be1d8c2df895";
+const RELAY = "https://script.google.com/macros/s/AKfycbw_ynehOgGYGb0JMf9Bqr956wiDqpfW4KDeMUWm7m0xTsd8idV07R978MQ7c-9nP14-/exec";
+const unlocked = () => { try { return localStorage.getItem("hus.unlock") === UNLOCK_HASH; } catch (e) { return false; } };
+async function sha256(t) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+let pin = "", pendingReq = null;
+function renderLockState() {
+  const u = unlocked();
+  $("#actionBar").classList.toggle("locked", !u);
+  $("#abLock").textContent = u ? "🔓" : "🔒";
+  $("#abState").textContent = u ? "Unlocked on this browser · requests go to Grok Bot" : "Enter the code once to unlock these buttons";
+}
+function renderPin() {
+  $$("#pinDots i").forEach((d, i) => d.classList.toggle("on", i < pin.length));
+}
+function openLock(after) { pendingReq = after || null; pin = ""; $("#pinMsg").textContent = ""; renderPin(); $("#lockModal").hidden = false; }
+function closeLock() { $("#lockModal").hidden = true; }
+async function pinKey(k) {
+  if (k === "cancel") { closeLock(); return; }
+  if (k === "del") { pin = pin.slice(0, -1); renderPin(); return; }
+  if (!/^[0-9]$/.test(k) || pin.length >= 4) return;
+  pin += k; renderPin();
+  if (pin.length < 4) return;
+  const h = await sha256(pin);
+  if (h === UNLOCK_HASH) {
+    try { localStorage.setItem("hus.unlock", h); } catch (e) {}
+    closeLock(); renderLockState();
+    const a = pendingReq; pendingReq = null; if (a) openReq(a);
+  } else {
+    $("#pinMsg").textContent = "Wrong code, try again";
+    $("#lockModal").querySelector(".modal").classList.remove("shake");
+    void $("#lockModal").offsetWidth;
+    $("#lockModal").querySelector(".modal").classList.add("shake");
+    pin = ""; setTimeout(renderPin, 250);
+  }
+}
+$("#keypad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pinKey(b.dataset.k); });
+$("#lockModal").addEventListener("click", e => { if (e.target.id === "lockModal") closeLock(); });
+document.addEventListener("keydown", e => {
+  if (!$("#lockModal").hidden) {
+    if (/^[0-9]$/.test(e.key)) pinKey(e.key);
+    else if (e.key === "Backspace") pinKey("del");
+    else if (e.key === "Escape") closeLock();
+  } else if (!$("#reqModal").hidden && e.key === "Escape") $("#reqModal").hidden = true;
+});
+
+const VERSIONS = {
+  smitty: { now: "v1.0.10", prop: "v1.0.11", prev: "v1.0.9" },
+  th10: { now: "0.5.34-p15", prop: "0.5.34-p19+", prev: "the build before 0.5.34-p15" },
+  bath: { now: "current 4-view carousel", prop: "proposed Night Dim view build", prev: "the previous bathroom build" },
+  tony: { now: "not built yet", prop: "proposed Tony preview (Smitty's Hub v1.0.11 base)", prev: "the previous build" },
+};
+function renderActionSubs() {
+  const v = VERSIONS[S.dev] || VERSIONS.smitty;
+  $("#rollSub").textContent = currentDev().name + " · " + v.prop;
+}
+let reqKind = "suggest";
+function reqText() {
+  const dev = currentDev(), v = VERSIONS[S.dev] || VERSIONS.smitty;
+  const showing = PROP() ? "Proposed" : "Now";
+  const note = $("#reqNote").value.trim();
+  let head;
+  if (reqKind === "suggest") head = "Hub UI Simulator: suggestion for " + dev.name + " (viewing " + showing + ", now " + v.now + ", proposed " + v.prop + ")";
+  else if (reqKind === "rollout") head = "Hub UI Simulator: ROLL OUT UPDATE to " + dev.name + ": install " + v.prop + " (currently " + v.now + ")";
+  else head = "Hub UI Simulator: ROLL BACK " + dev.name + " from " + v.now + " to " + v.prev;
+  return head + (note ? "\nNote: " + note : "");
+}
+function refreshReq() {
+  const t = reqText();
+  $("#reqPayload").textContent = t;
+  $("#reqMail").href = "mailto:westonhelper@mail.grokbot.com?subject=" + encodeURIComponent(t.split("\n")[0]) + "&body=" + encodeURIComponent(t + "\n\nFrom: https://westonwhite.github.io/hub-ui-simulator/");
+}
+function openReq(kind) {
+  reqKind = kind;
+  const dev = currentDev(), v = VERSIONS[S.dev] || VERSIONS.smitty;
+  const titles = { suggest: "Suggest a Change", rollout: "Roll Out Update", rollback: "Roll Back to Previous Build" };
+  $("#reqTitle").textContent = titles[kind];
+  $("#reqDesc").textContent = kind === "suggest" ? "Tell Grok Bot what to change on " + dev.name + "."
+    : kind === "rollout" ? "Asks Grok Bot to roll out " + v.prop + " to " + dev.name + ". Nothing is flashed until Grok Bot acts on it."
+    : "Asks Grok Bot to roll " + dev.name + " back from " + v.now + " to " + v.prev + ". Nothing changes until Grok Bot acts on it.";
+  $("#reqNote").value = "";
+  $("#reqNote").style.display = "";
+  $("#reqNote").placeholder = kind === "suggest" ? "What should change?" : "Optional note";
+  $("#reqStatus").textContent = ""; $("#reqStatus").className = "req-status";
+  $("#reqSend").disabled = false;
+  refreshReq();
+  $("#reqModal").hidden = false;
+  setTimeout(() => { if (kind === "suggest") $("#reqNote").focus(); }, 50);
+}
+$("#actionBar").addEventListener("click", e => {
+  const b = e.target.closest(".abtn"); if (!b) return;
+  if (!unlocked()) openLock(b.dataset.req); else openReq(b.dataset.req);
+});
+$("#reqNote").addEventListener("input", refreshReq);
+$("#reqCancel").addEventListener("click", () => { $("#reqModal").hidden = true; });
+$("#reqModal").addEventListener("click", e => { if (e.target.id === "reqModal") $("#reqModal").hidden = true; });
+$("#reqCopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(reqText()); $("#reqStatus").textContent = "Copied"; }
+  catch (e) { $("#reqStatus").textContent = "Copy failed, select the text above instead"; }
+});
+$("#reqSend").addEventListener("click", () => {
+  if (reqKind === "suggest" && !$("#reqNote").value.trim()) { $("#reqStatus").textContent = "Type your suggestion first"; return; }
+  const st = $("#reqStatus");
+  st.className = "req-status"; st.textContent = "Sending…";
+  $("#reqSend").disabled = true;
+  const payload = { requester: "weston", audience: "grok", tag: reqKind === "suggest" ? "suggestion" : "note", page: "Hub UI Simulator", url: "https://westonwhite.github.io/hub-ui-simulator/", text: reqText() };
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 20000);
+  fetch(RELAY, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload), signal: ctl.signal })
+    .then(r => r.text()).then(raw => {
+      clearTimeout(timer);
+      let d = null; try { d = JSON.parse(raw); } catch (e) {}
+      if (d && d.ok) { st.className = "req-status ok"; st.textContent = "Sent to Grok Bot" + (d.number ? " (request #" + d.number + ")" : ""); }
+      else throw new Error("refused");
+    }).catch(() => {
+      clearTimeout(timer);
+      $("#reqSend").disabled = false;
+      st.className = "req-status bad"; st.textContent = "Couldn't send from here. Use Copy request or Email it instead.";
+    });
+});
+const _renderChanges2 = renderChanges;
+renderChanges = function () { _renderChanges2(); renderActionSubs(); };
+renderLockState();
+renderActionSubs();
 
 // start
 (() => { const h = location.hash.replace("#", ""); if (DEVICES.some(d => d.id === h)) S.dev = h; })();

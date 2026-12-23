@@ -425,3 +425,69 @@ body>*{position:relative;z-index:1}
   .stage{padding:18px 10px 34px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Real WASM framebuffer canvas */
+.wasm-screen {
+  position: relative;
+  background: #000;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.wasm-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+.wasm-dim-overlay {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.wasm-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(7, 12, 20, 0.92);
+  color: #cfe0f5;
+  font: 600 14px/1.4 system-ui, -apple-system, sans-serif;
+  z-index: 4;
+}
+.wasm-loading[hidden] { display: none; }
+.wasm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 999px;
+  padding: 2px 9px;
+  margin-right: 8px;
+}
+.quick-screens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.quick-screens .btn {
+  padding: 5px 10px;
+  font-size: 12px;
+}

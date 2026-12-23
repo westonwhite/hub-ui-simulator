@@ -109,7 +109,7 @@
 
   const VERSIONS = {
     th10:   { now: "0.5.34-p20", prop: "0.5.34-p21", prev: "0.5.34-p15" },
-    smitty: { now: "v1.0.12",    prop: "v1.0.13",    prev: "v1.0.11" },
+    smitty: { now: "v1.0.13",    prop: "v1.0.14",    prev: "v1.0.12" },
     bath:   { now: "TarponWeatherClock (6-view)", prop: "Proposed Night Dim build", prev: "previous bathroom build" },
     tony:   { now: "on hold (preview)", prop: "Tony 7″ v1.0.11 base", prev: "none" },
   };
@@ -134,7 +134,10 @@
         "Setup: manual Check for Update button",
       ],
       prop: [
-        "v1.0.13 (published to Dad's OTA repo)",
+        "v1.0.14 (published to Dad's OTA repo)",
+        "KCGC / KCLW / 1A5 METARs load first; radar fixed (palette NEXRAD image) and retried every 30 s",
+        "1A5 Franklin NC highlighted like KCGC/KCLW; South FL Updated pill moved off the Keys",
+        "Main screen shows the closest plane picture right of the clock; Settings Power Off (double-tap to wake)",
         "KCGC Crystal River and KCLW Clearwater Airpark METARs always shown, drawn on top with bold labels",
         "Radar loads as one NEXRAD image per view, including Southeast",
         "FAA TFR outlines on every map view and the Wx radar map, with a TFR count chip",

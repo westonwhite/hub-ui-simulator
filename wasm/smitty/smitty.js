@@ -38,7 +38,7 @@ var ENVIRONMENT_IS_SHELL = false;
 
 // --pre-jses are emitted after the Module integration code, so that they can
 // refer to Module (if they choose; they can also define Module)
-// include: /tmp/tmp1gfc_ulv.js
+// include: /tmp/tmpvx95vvc7.js
 
   Module['expectedDataFileDownloads'] ??= 0;
   Module['expectedDataFileDownloads']++;
@@ -205,11 +205,11 @@ Module['FS_createPath']("/", "littlefs", true, true);
     }
 
     }
-    loadPackage({"files": [{"filename": "/littlefs/map_nc.bin", "start": 0, "end": 427456}, {"filename": "/littlefs/map_se.bin", "start": 427456, "end": 1051472}, {"filename": "/littlefs/map_sf.bin", "start": 1051472, "end": 1675488}, {"filename": "/littlefs/map_tb.bin", "start": 1675488, "end": 2299504}, {"filename": "/littlefs/sil_side.bin", "start": 2299504, "end": 2779300}], "remote_package_size": 2779300});
+    loadPackage({"files": [{"filename": "/littlefs/map_nc.bin", "start": 0, "end": 427456}, {"filename": "/littlefs/map_se.bin", "start": 427456, "end": 1051472}, {"filename": "/littlefs/map_sf.bin", "start": 1051472, "end": 1675488}, {"filename": "/littlefs/map_tb.bin", "start": 1675488, "end": 2299504}, {"filename": "/littlefs/maps_meta.json", "start": 2299504, "end": 2299954}, {"filename": "/littlefs/radar_nc.bin", "start": 2299954, "end": 2941118}, {"filename": "/littlefs/radar_se.bin", "start": 2941118, "end": 3877122}, {"filename": "/littlefs/radar_sf.bin", "start": 3877122, "end": 4813126}, {"filename": "/littlefs/radar_tb.bin", "start": 4813126, "end": 5749130}, {"filename": "/littlefs/sil_side.bin", "start": 5749130, "end": 6228926}], "remote_package_size": 6228926});
 
   })();
 
-// end include: /tmp/tmp1gfc_ulv.js
+// end include: /tmp/tmpvx95vvc7.js
 
 
 // Sometimes an existing Module object exists with properties

@@ -109,7 +109,7 @@
 
   const VERSIONS = {
     th10:   { now: "0.5.34-p20", prop: "0.5.34-p21", prev: "0.5.34-p15" },
-    smitty: { now: "v1.0.10",    prop: "v1.0.11",    prev: "v1.0.9" },
+    smitty: { now: "v1.0.12",    prop: "v1.0.13",    prev: "v1.0.11" },
     bath:   { now: "TarponWeatherClock (6-view)", prop: "Proposed Night Dim build", prev: "previous bathroom build" },
     tony:   { now: "on hold (preview)", prop: "Tony 7″ v1.0.11 base", prev: "none" },
   };
@@ -129,14 +129,15 @@
     },
     smitty: {
       now: [
-        "v1.0.10 (live on Dad's 7-inch Smitty's Hub)",
+        "v1.0.12 (published; once-a-morning auto-OTA and nightly maintenance reboot)",
         "Real LVGL 9.6.0 UI with live-compiled aviation basemaps, aircraft silhouettes, METARs, tides, stocks, and news",
         "Setup: manual Check for Update button",
       ],
       prop: [
-        "v1.0.11 (proposed)",
-        "Adds automatic overnight OTA updates (no tapping Update required)",
-        "Adds remote reboot + fix for dim glow around 4:00–4:30 AM",
+        "v1.0.13 (published to Dad's OTA repo)",
+        "KCGC Crystal River and KCLW Clearwater Airpark METARs always shown, drawn on top with bold labels",
+        "Radar loads as one NEXRAD image per view, including Southeast",
+        "FAA TFR outlines on every map view and the Wx radar map, with a TFR count chip",
       ],
     },
     bath: {

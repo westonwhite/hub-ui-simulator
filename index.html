@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Hub UI Simulator</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">▣</span><div><b>Hub UI Simulator</b><small>Preview &amp; test the displays before an update ships</small></div></div>
+  <nav class="devices" id="devices" aria-label="Device"></nav>
+</header>
+
+<main class="layout">
+  <section class="stage-wrap">
+    <div class="stage" id="stage">
+      <div class="fit" id="fit"><div class="scaler" id="scaler"></div></div>
+    </div>
+    <div class="stage-caption" id="caption"></div>
+  </section>
+
+  <aside class="panel">
+    <section class="card" id="clockCard">
+      <div class="card-h"><h2>Simulated clock</h2><span class="pill" id="clockState"></span></div>
+      <div class="bigtime" id="bigTime">--:--</div>
+      <input type="range" id="timeSlider" min="0" max="1439" step="1" value="720" aria-label="Time of day">
+      <div class="ticks"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>
+      <div class="chips" id="timeChips"></div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="runClock"> Run clock (1 min / sec)</label>
+        <button class="btn" id="realTime">Use real time</button>
+      </div>
+    </section>
+
+    <section class="card" id="nightCard">
+      <div class="card-h"><h2>Night behavior</h2><span class="pill" id="nightState"></span></div>
+      <div class="kv" id="nightInfo"></div>
+      <div class="row">
+        <button class="btn primary" id="tapWake">Tap the screen</button>
+        <span class="muted small" id="wakeInfo"></span>
+      </div>
+      <div class="timeline" id="timeline" title="24-hour view of dim and screen-off windows"></div>
+      <div class="legend"><span><i class="lg-day"></i>Day</span><span><i class="lg-dim"></i>Dimmed</span><span><i class="lg-off"></i>Screen off</span><span><i class="lg-now"></i>Now</span></div>
+    </section>
+
+    <section class="card" id="settingsCard">
+      <div class="card-h"><h2 id="settingsTitle">Device settings</h2><button class="btn small-btn" id="resetSettings">Reset defaults</button></div>
+      <div id="settingsBody"></div>
+    </section>
+
+    <section class="card" id="aboutCard">
+      <div class="card-h"><h2>About this device</h2></div>
+      <div class="about" id="aboutBody"></div>
+    </section>
+  </aside>
+</main>
+<footer class="foot">Demo data only. This simulator runs entirely in your browser and is not connected to any display.</footer>
+<script src="app.js"></script>
+</body>
+</html>

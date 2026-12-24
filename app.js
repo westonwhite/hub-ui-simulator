@@ -39,7 +39,7 @@
     },
     {
       id: "smitty",
-      name: "Smitty's Hub",
+      name: "Smitty's Dash",
       sub: "7″ · 800×480 · LVGL 9.6.0",
       w: 800, h: 480,
       wasmDir: "wasm/smitty",
@@ -92,7 +92,7 @@
       wasmDir: "wasm/smitty",
       script: "wasm/smitty/smitty.js",
       factory: "createSmittyModule",
-      engine: "Future 7″ preview running Smitty's Hub real LVGL 9.6.0 WASM build",
+      engine: "Future 7″ preview running Smitty's Dash real LVGL 9.6.0 WASM build",
       screens: [
         { idx: 0, label: "Main" },
         { idx: 1, label: "Tracker" },
@@ -102,7 +102,7 @@
         { idx: 5, label: "Setup" },
       ],
       about: [
-        "Future 7″ display slot (on hold) previewed using the real Smitty's Hub LVGL 9.6.0 WebAssembly build.",
+        "Future 7″ display slot (on hold) previewed using the real Smitty's Dash LVGL 9.6.0 WebAssembly build.",
       ],
     },
   ];
@@ -155,8 +155,8 @@
       ],
     },
     tony: {
-      now: ["Preview slot (on hold) — running Smitty's Hub real LVGL 9.6.0 WASM firmware"],
-      prop: ["Proposed Tony's 7″ Hub build based on Smitty's Hub v1.0.11 with overnight auto-OTA"],
+      now: ["Preview slot (on hold) — running Smitty's Dash real LVGL 9.6.0 WASM firmware"],
+      prop: ["Proposed Tony's 7″ Hub build based on Smitty's Dash v1.0.11 with overnight auto-OTA"],
     },
   };
 
